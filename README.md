@@ -11,6 +11,12 @@ se entra con un código de cinco letras.
 2. Las demás abren el enlace, escanean el QR o escriben el código.
 3. Cada cual elige sitio (pareja A o B) y el anfitrión pulsa **Empezar**. Los sitios libres los ocupan bots.
 
+**Para jugar a solas:** pulsa **Jugar contra bots** (tu pareja también es un bot). Si alguien entra con el
+código, ocupa el sitio de un bot.
+
+Nunca caben los dos rivales en pantalla: en una ancha (ordenador o móvil tumbado) se ven tu pareja y uno de
+ellos; con el móvil en vertical, una sola cara. Por ahí se cuelan las señas. Los bots juegan igual: esperan a que no les miren y solo ven las señas que tienen delante.
+
 En la mesa: arrastra para girar la cabeza, toca a alguien para mirarle de cerca, toca tus cartas para
 descartarte y usa los botones de abajo para hacer señas. Las ve cualquiera que te esté mirando.
 

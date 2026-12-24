@@ -59,6 +59,11 @@
   let relojBot = null;
   let firmaSenas = '';
   let relojesSenas = [];
+  // Lo que ha visto cada bot: nada entra por arte de magia, tiene que estar mirando.
+  let vistas = [new Set(), new Set(), new Set(), new Set()];
+  const miradas = [0, 0, 0, 0];   // giro de cabeza de cada asiento (0 = hacia su pareja)
+  const abarca = [0.42, 0.42, 0.42, 0.42]; // media anchura de lo que ve cada cual (los bots, una cara)
+  let ocupados = [false, false, false, false]; // bots haciendo una seña
 
   const conectado = (id) => id === miId || Date.now() - (vistos[id] || 0) < 15000;
   const esBot = (a) => !a || a.bot || a.sustituido;
@@ -163,10 +168,28 @@
     const espera = E.fase === 'recuento' ? 100 : E.fase === 'mus' && s === E.mano ? 3800 : 1200 + Math.random() * 900;
     relojBot = setTimeout(() => {
       if (sala?.estado !== E) return;
-      const pareja = (s + 2) % 4;
-      const error = JUEGO.jugar(E, s, BOTS.decidir(E, s, [...pistas[pareja]]));
+      const error = JUEGO.jugar(E, s, BOTS.decidir(E, s, [...pistas[s]], Math.random, [...vistas[s]]));
       if (!error) difundir();
     }, espera);
+  }
+
+  // ¿Está el asiento «quien» mirando a la cara de «a»? Los rivales quedan a un radián a cada lado.
+  function mira(quien, a) {
+    const donde = [0, -1, 0, 1][(a - quien + 4) % 4];
+    return Math.abs(miradas[quien] - donde) < abarca[quien] - 0.05;
+  }
+
+  function anotarMirada(s, [yaw, , medio]) {
+    if (Number.isFinite(yaw)) miradas[s] = yaw;
+    if (Number.isFinite(medio)) abarca[s] = Math.max(0.3, Math.min(0.8, medio));
+  }
+
+  // Alguien hace una seña: la cazan los bots que en ese momento le estén mirando.
+  function cazar(s, x) {
+    for (let b = 0; b < 4; b++) {
+      if (b === s || !esBot(sala.asientos[b]) || !mira(b, s)) continue;
+      (b % 2 === s % 2 ? pistas : vistas)[b].add(x);
+    }
   }
 
   function senasDeBots() {
@@ -177,27 +200,46 @@
     relojesSenas.forEach(clearTimeout);
     relojesSenas = [];
     pistas.forEach((p) => p.clear());
+    vistas.forEach((p) => p.clear());
+    ocupados = [false, false, false, false];
     const luego = (ms, f) => relojesSenas.push(setTimeout(f, ms));
     for (let s = 0; s < 4; s++) {
       if (!esBot(sala.asientos[s])) continue;
-      const lista = BOTS.senas(E.manos[s], E.reyes);
-      lista.forEach((x) => pistas[s].add(x));
-      let cuando = 900 + Math.random() * 1500;
-      for (const vuelta of [0, 1]) {
-        for (const x of lista) {
-          // Miran a su pareja (de frente), hacen la seña y la repiten una vez.
-          luego(cuando, () => publicarCara({ s, g: [0, -0.15], x }));
-          luego(cuando + 1300, () => publicarCara({ s, x: null }));
-          cuando += 1700;
+      const pendientes = BOTS.senas(E.manos[s], E.reyes);
+      const pareja = (s + 2) % 4;
+      const empieza = Date.now();
+      // Espera a que su pareja le mire y los rivales no; si se le acaba la paciencia, se arriesga.
+      const intentar = () => {
+        if (!pendientes.length) return;
+        const tarda = Date.now() - empieza;
+        const libre = !mira((s + 1) % 4, s) && !mira((s + 3) % 4, s);
+        if (!mira(pareja, s) || (!libre && tarda < 12000)) {
+          if (tarda < 40000) luego(350, intentar);
+          return;
         }
-        cuando += 2500 * (1 - vuelta);
-      }
-      luego(cuando + Math.random() * 3000, () => publicarCara({ s, g: [(Math.random() - 0.5) * 1.4, -0.2] }));
-      luego(cuando + 4500, () => publicarCara({ s, g: [0, -0.15] }));
+        const x = pendientes.shift();
+        ocupados[s] = true;
+        publicarCara({ s, g: [0, -0.15], x });
+        luego(1200, () => { ocupados[s] = false; publicarCara({ s, x: null }); });
+        luego(2000, intentar);
+      };
+      luego(900 + Math.random() * 1500, intentar);
     }
   }
 
+  // Los bots también vigilan: casi siempre a su pareja y a ratos a un rival.
+  setInterval(() => {
+    if (!sala?.anfitrion || !sala.estado || sala.estado.fase === 'fin') return;
+    for (let s = 0; s < 4; s++) {
+      if (!esBot(sala.asientos[s]) || ocupados[s] || Math.random() > 0.45) continue;
+      const az = Math.random();
+      const yaw = az < 0.56 ? 0 : az < 0.78 ? 1 : -1;
+      if (yaw !== miradas[s]) publicarCara({ s, g: [yaw, -0.15] });
+    }
+  }, 1400);
+
   function publicarCara(m) {
+    if (m.g) miradas[m.s] = m.g[0];
     con?.cara(m);
     alCara(m);
   }
@@ -227,6 +269,8 @@
 
   function empezar() {
     for (let i = 0; i < 4; i++) sala.asientos[i] ||= { bot: true, nombre: NOMBRES_BOT[i] };
+    // Los sitios que quedan para bots ven solo una cara.
+    sala.asientos.forEach((a, i) => { if (a.bot) abarca[i] = 0.42; });
     sala.estado = JUEGO.nueva(sala.opciones);
     firmaSenas = '';
     difundir();
@@ -291,12 +335,18 @@
       <p>En primera persona: tus cartas en la mano y los otros tres sentados a tu mesa. Sin registro.</p>
       <input id="nombre" maxlength="12" placeholder="Tu nombre (opcional)" value="${esc(guardado.leer('nombre') || '')}">
       <button id="crear" ${codigo ? 'class="suave"' : ''}>Crear mesa</button>
+      <button id="solo" class="suave">🤖 Jugar contra bots</button>
       <input id="codigo" maxlength="5" placeholder="Código de la mesa" value="${esc(codigo)}" autocapitalize="characters" autocomplete="off">
       <button id="unirse" ${codigo ? '' : 'class="suave"'}>Sentarme en esa mesa</button>
       <button id="chuleta" class="suave">Las señas y cómo se juega</button>
     </div>`;
     const nombre = () => { const n = $('#nombre').value.trim(); guardado.poner('nombre', n); return n; };
     $('#crear').onclick = () => { history.replaceState(null, '', location.pathname + location.search); abrirSala(null, nombre()); };
+    $('#solo').onclick = async () => {
+      history.replaceState(null, '', location.pathname + location.search);
+      await abrirSala(null, nombre());
+      if (sala && !sala.estado) empezar();
+    };
     $('#unirse').onclick = () => {
       const c = $('#codigo').value.trim().toUpperCase();
       if (c.length !== 5) return avisar('El código tiene 5 letras');
@@ -384,6 +434,7 @@
       <h2>En la mesa</h2>
       <ul>
         <li>Arrastra el dedo para girar la cabeza.</li>
+        <li>Nunca caben los dos rivales: vigila a uno o a otro. En pantalla ancha cabe además tu pareja; con el móvil en vertical, una sola cara.</li>
         <li>Toca a alguien para mirarle de cerca; vuelve a tocar para dejarlo.</li>
         <li>Para descartarte, toca las cartas de tu mano.</li>
         <li>Con 8 reyes, los treses son reyes y los doses, ases.</li>
@@ -425,8 +476,8 @@
     const rotulos = [...$app.querySelectorAll('.rotulo')];
     mesa = MESA.crear($('.escena'), {
       carta: tocarCarta,
-      mirada: (yaw, pitch) => {
-        miMirada = [+yaw.toFixed(2), +pitch.toFixed(2)];
+      mirada: (yaw, pitch, medio) => {
+        miMirada = [+yaw.toFixed(2), +pitch.toFixed(2), +medio.toFixed(2)];
         enviarMirada();
       },
       fotograma: (enPantalla) => {
@@ -481,9 +532,11 @@
     for (const b of $app.querySelectorAll('[data-g]')) b.classList.toggle('puesto', b.dataset.g === k);
     if (!info?.vista) return;
     mesa?.gesto(0, k);
-    const m = { s: info.yo, x: k, g: miMirada };
-    con?.cara(m);
-    if (sala?.anfitrion && k) pistas[info.yo].add(k);
+    con?.cara({ s: info.yo, x: k, g: miMirada });
+    if (sala?.anfitrion && sala.estado) {
+      anotarMirada(info.yo, miMirada);
+      if (k) cazar(info.yo, k);
+    }
   }
 
   function enviarMirada() {
@@ -491,14 +544,19 @@
     const falta = 160 - (Date.now() - ultimaMiradaEnviada);
     if (falta > 0) { relojMirada = setTimeout(enviarMirada, falta); return; }
     ultimaMiradaEnviada = Date.now();
-    if (info?.vista) con?.cara({ s: info.yo, x: miGesto, g: miMirada });
+    if (!info?.vista) return;
+    if (sala?.anfitrion) anotarMirada(info.yo, miMirada);
+    con?.cara({ s: info.yo, x: miGesto, g: miMirada });
   }
 
   function alCara(m) {
     if (![0, 1, 2, 3].includes(m.s) || !info || info.yo < 0 || m.s === info.yo) return;
     if (m.x != null && !DE_CARA.has(m.x)) return;
-    // El anfitrión se apunta las señas para los bots que sean pareja de quien las hace.
-    if (sala?.anfitrion && m.x && sala.estado && !esBot(sala.asientos[m.s])) pistas[m.s].add(m.x);
+    // El anfitrión lleva la cuenta de hacia dónde mira cada cual y de lo que ven los bots.
+    if (sala?.anfitrion && sala.estado) {
+      if (Array.isArray(m.g)) anotarMirada(m.s, m.g);
+      if (m.x && DE_CARA.has(m.x)) cazar(m.s, m.x);
+    }
     if (!mesa) return;
     const r = rel(m.s);
     if (Array.isArray(m.g) && m.g.every(Number.isFinite)) mesa.mirada(r, m.g[0], m.g[1]);

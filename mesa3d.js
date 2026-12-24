@@ -2,10 +2,13 @@
 // 2 enfrente (mi pareja) y 3 a mi izquierda.
 (function (g) {
   const T = g.THREE;
-  const SITIOS = [[0, 1.16], [1.1, -0.32], [0, -1.12], [-1.1, -0.32]];
-  const OJOS = new T.Vector3(0, 1.43, 1.13);
+  // Los rivales quedan muy a los lados: en pantalla ancha caben tu pareja y uno de ellos, nunca
+  // los dos; en vertical solo cabe una cara. Hay que elegir a quién se vigila.
+  const SITIOS = [[0, 1.16], [1.25, 0.12], [0, -1.12], [-1.25, 0.12]];
+  const APERTURA = { ancha: 84, alta: 48 }; // grados de visión horizontal
+  const OJOS = new T.Vector3(0, 1.44, 0.93);
   const BASE = { yaw: 0, pitch: -0.2 };
-  const LIM = { yaw: 1.4, abajo: -0.85, arriba: 0.3 };
+  const LIM = { yaw: 1.3, abajo: -0.85, arriba: 0.3 };
   const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const texturas = new Map();
@@ -148,7 +151,7 @@
     const meta = { ...BASE };
     let zoom = null;
     let estado = { cartas: [], seleccion: [] };
-    let fov = 62, fovBase = 62;
+    let fov = 50, fovBase = 50, fovMano = 62, apertura = APERTURA.alta;
     let ancho = 0, alto = 0;
     let enviada = { yaw: 9, pitch: 9 };
     let vivo = true;
@@ -198,7 +201,7 @@
 
     function colocarMano(dt) {
       const d = 0.62;
-      const medioAlto = Math.tan(T.MathUtils.degToRad(fovBase / 2)) * d;
+      const medioAlto = Math.tan(T.MathUtils.degToRad(fovMano / 2)) * d;
       const medioAncho = medioAlto * camaraMano.aspect;
       const s = limitar(Math.min(medioAncho / 0.19, medioAlto / 0.29), 0.6, 1.6);
       const k = 1 - Math.exp(-dt * 12);
@@ -343,7 +346,10 @@
     function mirarA(rel) {
       zoom = null;
       Object.assign(meta, rel === null ? BASE : haciaCabeza(rel));
-      if (rel !== null) meta.pitch -= 0.08;
+      if (rel === null) return;
+      meta.pitch = BASE.pitch;
+      // En pantalla ancha, mirar a un rival deja a la pareja en el otro lado.
+      if (rel !== 2 && apertura === APERTURA.ancha) meta.yaw /= 2;
     }
 
     function girar(dyaw, dpitch) {
@@ -358,9 +364,17 @@
       ancho = w; alto = h;
       renderer.setSize(w, h);
       const asp = w / h;
-      fovBase = limitar(T.MathUtils.radToDeg(2 * Math.atan(0.75 / asp)), 58, 82);
+      apertura = asp >= 1.1 ? APERTURA.ancha : APERTURA.alta;
+      enviada = { yaw: 9, pitch: 9 }; // que los demás sepan cuánto abarco
+      fovBase = T.MathUtils.radToDeg(2 * Math.atan(Math.tan(T.MathUtils.degToRad(apertura / 2)) / asp));
+      fovBase = Math.min(fovBase, 70);
+      // Con poca altura de visión se mira más al frente para no cortar las cabezas.
+      const antes = BASE.pitch;
+      BASE.pitch = fovBase < 45 ? -0.12 : -0.2;
+      if (meta.pitch === antes) meta.pitch = BASE.pitch;
       camara.aspect = camaraMano.aspect = asp;
-      camaraMano.fov = fovBase;
+      fovMano = limitar(T.MathUtils.radToDeg(2 * Math.atan(0.75 / asp)), 58, 82);
+      camaraMano.fov = fovMano;
       camaraMano.updateProjectionMatrix();
     }
 
@@ -391,14 +405,15 @@
       mirada.yaw += (meta.yaw - mirada.yaw) * k;
       mirada.pitch += (meta.pitch - mirada.pitch) * k;
       camara.rotation.set(mirada.pitch, mirada.yaw, 0);
-      fov += ((zoom === null ? fovBase : 27) - fov) * k;
+      fov += ((zoom === null ? fovBase : fovBase * 0.62) - fov) * k;
       camara.fov = fov;
       camara.updateProjectionMatrix();
       camara.updateMatrixWorld();
 
       if (Math.abs(meta.yaw - enviada.yaw) > 0.05 || Math.abs(meta.pitch - enviada.pitch) > 0.08) {
         enviada = { ...meta };
-        avisos.mirada?.(meta.yaw, meta.pitch);
+        // El tercer dato es la media anchura de lo que veo, en radianes.
+        avisos.mirada?.(meta.yaw, meta.pitch, T.MathUtils.degToRad(apertura / 2));
       }
       if (jugadores[0]) jugadores[0].mirar(meta.yaw, meta.pitch);
       for (const j of jugadores) j.animar(dt, t / 1000);

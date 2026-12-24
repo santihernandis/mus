@@ -26,6 +26,7 @@
   function fuerza(mano, lance, reyes, pistas) {
     const rangos = mano.map((c) => J.rango(c, reyes)).sort((a, b) => b - a);
     const tiene = (x) => pistas.includes(x);
+    const soloPistas = !mano.length;
     let f = 0;
     if (lance === 'grande') {
       const nr = rangos.filter((r) => r === 12).length;
@@ -34,7 +35,7 @@
     } else if (lance === 'chica') {
       const na = rangos.filter((r) => r === 1).length;
       f = [0.1, 0.35, 0.65, 0.88, 1][na];
-      if (rangos[0] <= 5) f += 0.2;
+      if (!soloPistas && rangos[0] <= 5) f += 0.2;
       if (tiene('tresAses')) f += 0.45; else if (tiene('dosAses')) f += 0.25;
     } else if (lance === 'pares') {
       const p = J.pares(mano, reyes);
@@ -49,7 +50,7 @@
       f = s >= 30 ? 0.9 : s >= 28 ? 0.6 : s >= 26 ? 0.4 : 0.15;
       if (tiene('treinta')) f += 0.4;
     }
-    return Math.min(1, f);
+    return soloPistas ? f : Math.min(1, f);
   }
 
   function descarte(mano, reyes) {
@@ -63,7 +64,8 @@
     return fuera;
   }
 
-  function decidir(E, s, pistas = [], azar = Math.random) {
+  // pistas: señas que ha visto de su pareja; vistas: las que ha cazado a los rivales.
+  function decidir(E, s, pistas = [], azar = Math.random, vistas = []) {
     const mano = E.manos[s];
     if (E.fase === 'recuento') return { t: 'seguir' };
     if (E.fase === 'descarte') return { t: 'descartar', cartas: descarte(mano, E.reyes) };
@@ -73,7 +75,8 @@
         || (p.tipo >= 1 && p.clave[0] === 12 && J.tieneJuego(mano, E.reyes));
       return { t: buena || E.rondasMus >= 4 ? 'cortar' : 'mus' };
     }
-    const f = fuerza(mano, E.lance, E.reyes, pistas) + (azar() - 0.5) * 0.25;
+    const miedo = fuerza([], E.lance, E.reyes, vistas) - fuerza([], E.lance, E.reyes, []);
+    const f = fuerza(mano, E.lance, E.reyes, pistas) - Math.max(0, miedo) * 0.6 + (azar() - 0.5) * 0.25;
     const a = E.apuesta;
     if (a.de === null) {
       if (f > 0.97 && azar() < 0.1) return { t: 'ordago' };
