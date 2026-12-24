@@ -18,6 +18,10 @@ código, ocupa el sitio de un bot.
 Nunca caben los dos rivales en pantalla: en una ancha (ordenador o móvil tumbado) se ven tu pareja y uno de
 ellos; con el móvil en vertical, una sola cara. Por ahí se cuelan las señas. Los bots juegan igual: esperan a que no les miren y solo ven las señas que tienen delante.
 
+**Charla:** en la sala y en la mesa hay **chat de texto** (💬) y **chat de voz** (🎙️; un toque entra, otro
+apaga o enciende el micro; para colgar, menú ☰). La voz va directa entre los móviles, así que quienes hablan
+ven la dirección IP del otro. No hay servidor de relevo (TURN): en algunas redes móviles puede no conectar.
+
 **Pantalla completa:** botón **⛶** (Firefox, Chrome y la mayoría). En iPhone no existe: usa
 **Compartir → Añadir a pantalla de inicio** y abre el juego desde el icono.
 
@@ -42,7 +46,7 @@ Reglas: 8 o 4 reyes, juegos a 40 o 30 piedras, a 1, 2 o 3 juegos. Sin «mus corr
 - Los móviles se comunican por un servidor MQTT público y gratuito (EMQX; si no responde, HiveMQ).
   No tiene garantías de servicio.
 - El anfitrión debe tener el juego abierto en pantalla. Si bloquea el móvil o recarga, la partida sigue al volver.
-- Los mensajes no van cifrados. Es un juego entre amigos: quien sepa programar y tenga el código
+- Los mensajes de la partida y el chat de texto no van cifrados de extremo a extremo. Es un juego entre amigos: quien sepa programar y tenga el código
   de la mesa podría ver cartas ajenas.
 
 ## Desarrollo

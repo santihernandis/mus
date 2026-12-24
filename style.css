@@ -81,6 +81,22 @@ footer { padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); display: flex
 #aviso.ver { opacity: 1; }
 body.sin-red::after { content: 'Reconectando…'; position: fixed; top: 0; left: 0; right: 0; background: var(--rojo); text-align: center; font-size: 13px; z-index: 30; }
 
+/* Charla */
+.habla { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
+.habla button { min-width: 44px; height: 44px; padding: 0 8px; background: #000a; color: #fff; border-radius: 22px; font-size: 18px; }
+.habla button.avisa { background: var(--rojo); }
+.habla button.abierto { background: var(--verde); }
+.chat { position: fixed; z-index: 15; top: calc(8px + env(safe-area-inset-top)); right: 8px; width: min(360px, calc(100% - 16px)); height: min(360px, 55dvh); display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--papel); color: var(--tinta); border-radius: 14px; box-shadow: 0 6px 24px #000a; }
+.chat .titulo { display: flex; justify-content: space-between; align-items: center; }
+.chat .titulo button { background: #0001; padding: 3px 10px; }
+.chat .mensajes { flex: 1; min-height: 0; overflow-y: auto; font-size: 14px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.chat .mensajes p { padding: 2px 0; }
+.chat .mensajes .mio b { color: var(--verde); }
+.chat form { display: flex; gap: 6px; }
+.chat input { flex: 1; min-width: 0; padding: 8px; text-align: left; border: 1px solid #0003; }
+.chat form button { padding: 8px 12px; }
+.bocadillo.escrito { font-weight: 500; white-space: normal; width: max-content; max-width: 200px; text-align: center; }
+
 /* Móvil tumbado u ordenador bajo: los controles a un lado.
    Nada se encoge: si no cabe, la columna se desplaza, pero nunca se monta. */
 @media (orientation: landscape) and (max-height: 620px) {

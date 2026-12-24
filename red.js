@@ -56,7 +56,7 @@
   function sala_(con, codigo) {
     return {
       codigo,
-      cara: (m) => con.enviar(`${raiz(codigo)}/caras`, m, 0),
+      cara: (m, qos = 0) => con.enviar(`${raiz(codigo)}/caras`, m, qos),
       cerrar: con.cerrar,
       reconectar: con.reconectar,
       set alVolver(f) { con.alVolver = f; },

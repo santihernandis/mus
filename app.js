@@ -277,6 +277,7 @@
       opciones: guardado.leer('opciones') || { objetivo: 40, reyes: 8, juegos: 1 },
     };
     con.alVolver = difundir;
+    iniciarCharla();
     clearInterval(latido);
     let antes = '';
     latido = setInterval(() => {
@@ -308,6 +309,7 @@
     guardado.poner('sala', { codigo, anfitrion: false, nombre });
     const hola = () => con.enviar({ t: 'hola', nombre });
     con.alVolver = hola;
+    iniciarCharla();
     hola();
     let intentos = 0;
     clearInterval(latido);
@@ -330,6 +332,7 @@
       if (!sala.anfitrion) con.enviar({ t: 'adios' });
       else for (const id of humanos()) if (id !== miId) con.a(id, { t: 'no', motivo: 'Se ha cerrado la mesa' });
     }
+    CHARLA.cerrar(); // antes de soltar la conexión, para despedirse
     clearInterval(latido);
     clearTimeout(relojBot);
     relojesSenas.forEach(clearTimeout);
@@ -417,6 +420,7 @@
         ? `${libres ? '<button id="rellenar" class="suave">🤖 Rellenar los huecos con bots</button>' : ''}
            <button id="empezar" ${libres ? 'disabled' : ''}>${libres ? `${libres === 1 ? 'Falta 1' : `Faltan ${libres}`} para empezar` : 'Empezar'}</button>`
         : '<p>Esperando a que empiece quien ha creado la mesa…</p>'}
+      <div class="fila"><button class="suave" data-charla="chat"></button><button class="suave" data-charla="voz"></button></div>
       <div class="fila"><button id="chuleta" class="suave">Las señas</button><button id="salir" class="suave">Salir</button></div>
     </div>`;
     for (const b of $app.querySelectorAll('[data-s]')) {
@@ -449,6 +453,7 @@
     if (sala.anfitrion) $('#empezar').onclick = empezar;
     $('#chuleta').onclick = chuleta;
     $('#salir').onclick = () => salir();
+    CHARLA.pintar();
   }
 
   function ventana(html) {
@@ -499,6 +504,7 @@
           <button data-m="3">◀ Izq.</button><button data-m="2">Pareja</button><button data-m="1">Der. ▶</button><button data-m="0">Cartas</button>
         </div>
         <div class="espejo"><span>Tu cara</span></div>
+        <div class="habla"><button class="corto" data-charla="chat"></button><button class="corto" data-charla="voz"></button></div>
         ${[1, 2, 3].map((r) => `<div class="rotulo ${r === 2 ? 'pareja' : 'rival'}" data-r="${r}"><div class="voz"></div><span class="nombre"></span></div>`).join('')}
         <div class="rotulo mio" data-r="0"><div class="voz"></div></div>
       </div>
@@ -550,6 +556,7 @@
       b.oncontextmenu = (e) => e.preventDefault();
     }
     $('#menu').onclick = menu;
+    CHARLA.pintar();
     $('#completa')?.addEventListener('click', pantallaCompleta);
     ultimoDicho = Math.max(0, ...info.vista.dichos.map((d) => d.n));
     navigator.wakeLock?.request('screen').catch(() => {});
@@ -585,7 +592,28 @@
     con?.cara({ s: info.yo, x: miGesto, g: miMirada });
   }
 
+  // ---------- Charla ----------
+  function iniciarCharla() {
+    const sentado = (s) => { const a = info?.asientos?.[s]; return a && !a.bot ? a.nombre : null; };
+    CHARLA.iniciar({
+      enviar: (m) => con?.cara(m, 1),
+      quien: () => (info && info.yo >= 0 ? { s: info.yo, nombre: sentado(info.yo) } : null),
+      nombreDe: sentado,
+      avisar,
+      // Con el chat cerrado, el mensaje sale sobre la cabeza de quien lo escribe.
+      alMensaje: (s, nombre, texto) => {
+        const r = mesa ? rel(s) : 0;
+        const voz = mesa && $(`.rotulo[data-r="${r}"] .voz`);
+        if (!voz) return avisar(`${nombre}: ${texto}`);
+        voz.innerHTML = `<div class="bocadillo escrito">${esc(texto)}</div>`;
+        clearTimeout(relojesVoz[r]);
+        relojesVoz[r] = setTimeout(() => { voz.innerHTML = ''; }, 4500);
+      },
+    });
+  }
+
   function alCara(m) {
+    if (m.chat !== undefined || m.voz !== undefined) return CHARLA.recibir(m);
     if (![0, 1, 2, 3].includes(m.s) || !info || info.yo < 0 || m.s === info.yo) return;
     if (m.x != null && !DE_CARA.has(m.x)) return;
     // El anfitrión lleva la cuenta de hacia dónde mira cada cual y de lo que ven los bots.
@@ -827,6 +855,7 @@
       <button id="compartir">Compartir enlace</button>
       ${ausentes.map(([a, i]) => `<button data-bot="${i}">Que un bot juegue por ${esc(a.nombre)}</button>`).join('')}
       <button id="voz" class="suave">Voces: ${sonido ? 'sí' : 'no'}</button>
+      <button class="suave" data-charla="colgar">Salir del chat de voz</button>
       <button id="chuleta" class="suave">Las señas y cómo se juega</button>
       <button id="salir" class="rojo">${sala.anfitrion ? 'Terminar la partida' : 'Levantarme de la mesa'}</button>`);
     capa.querySelector('#compartir').onclick = async () => {
@@ -842,6 +871,7 @@
       if (!sonido) window.speechSynthesis?.cancel();
     };
     capa.querySelector('#chuleta').onclick = () => { capa.remove(); chuleta(); };
+    CHARLA.pintar();
     capa.querySelector('#salir').onclick = () => { capa.remove(); salir(); };
     for (const b of capa.querySelectorAll('[data-bot]')) {
       b.onclick = () => { sala.asientos[Number(b.dataset.bot)].sustituido = true; capa.remove(); difundir(); };
