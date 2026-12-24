@@ -1,0 +1,47 @@
+# 🃏 Mus con señas
+
+Mus online en primera persona para 4 (dos parejas), cada cual con su móvil u ordenador. Tus cartas
+en la mano, los otros tres sentados a tu mesa en 3D y un panel para hacer señas con la cara. Sin registro:
+se entra con un código de cinco letras.
+
+**Jugar:** https://santihernandis.github.io/mus/
+
+## Cómo se juega
+1. Una persona pulsa **Crear mesa**.
+2. Las demás abren el enlace, escanean el QR o escriben el código.
+3. Cada cual elige sitio (pareja A o B) y el anfitrión pulsa **Empezar**. Los sitios libres los ocupan bots.
+
+En la mesa: arrastra para girar la cabeza, toca a alguien para mirarle de cerca, toca tus cartas para
+descartarte y usa los botones de abajo para hacer señas. Las ve cualquiera que te esté mirando.
+
+| Seña | Significa |
+|---|---|
+| Morderse el labio | Dos reyes |
+| Torcer la boca | Tres reyes |
+| Sacar la lengua | Dos ases |
+| Lengua a un lado | Tres ases |
+| Levantar las cejas | Duples |
+| Guiñar un ojo | 31 |
+| Encoger los hombros | 30 al punto |
+| Cerrar los ojos | Nada |
+
+Reglas: 8 o 4 reyes, juegos a 40 o 30 piedras, a 1, 2 o 3 juegos. Sin «mus corrido».
+
+## Cómo funciona
+- Web estática. El móvil del anfitrión guarda la partida y aplica las reglas.
+- Los móviles se comunican por un servidor MQTT público y gratuito (EMQX; si no responde, HiveMQ).
+  No tiene garantías de servicio.
+- El anfitrión debe tener el juego abierto en pantalla. Si bloquea el móvil o recarga, la partida sigue al volver.
+- Los mensajes no van cifrados. Es un juego entre amigos: quien sepa programar y tenga el código
+  de la mesa podría ver cartas ajenas.
+
+## Desarrollo
+`node --test` prueba las reglas (`juego.js`). Para probar sin el servidor público, levanta un broker MQTT
+por WebSocket en local y abre la web con `?servidor=ws://localhost:1234`.
+
+## Publicar con GitHub Pages
+La web se publica desde la rama `gh-pages`: `git push origin main main:gh-pages`.
+
+## Créditos
+[three.js](https://threejs.org) (MIT, ver `LICENSE-three.md`), [MQTT.js](https://github.com/mqttjs/MQTT.js)
+(MIT, ver `LICENSE-mqtt.md`) y [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) de Kazuhiko Arase (MIT).
