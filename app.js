@@ -3,21 +3,15 @@
   const $app = document.getElementById('app');
   const NOMBRES_BOT = ['Patxi', 'Maite', 'Iñaki', 'Begoña'];
   const GESTOS = [
-    // clave, icono, rótulo, qué significa
-    ['dosReyes', '🫦', 'Labio', 'Dos reyes (morderse el labio)'],
-    ['tresReyes', '😏', 'Torcer', 'Tres reyes (torcer la boca)'],
-    ['dosAses', '😛', 'Lengua', 'Dos ases (sacar la lengua)'],
-    ['tresAses', '😜', 'De lado', 'Tres ases (lengua a un lado)'],
-    ['duples', '🤨', 'Cejas', 'Duples (levantar las cejas)'],
-    ['treintaUna', '😉', 'Guiño', 'Treinta y una (guiñar el ojo)'],
-    ['treinta', '🤷', 'Hombros', 'Treinta al punto (encoger los hombros)'],
-    ['ciego', '😌', 'Ciego', 'No llevo nada (cerrar los ojos)'],
-    ['guinoI', '😜', 'Guiño izq.', 'Para despistar'],
-    ['sonrisa', '😄', 'Sonrisa', 'Sonreír'],
-    ['enfado', '😠', 'Enfado', 'Poner mala cara'],
-    ['mofletes', '😗', 'Mofletes', 'Hacer una mueca'],
-    ['si', '🙂‍↕️', 'Sí', 'Asentir'],
-    ['no', '🙂‍↔️', 'No', 'Negar con la cabeza'],
+    // clave, icono, rótulo, cómo se hace
+    ['dosReyes', '🫦', '2 reyes', 'Morderse el labio de abajo por el centro'],
+    ['tresReyes', '😬', '3 reyes', 'Morderse el labio por un lado'],
+    ['dosAses', '😛', '2 chicas', 'Sacar la lengua por el centro'],
+    ['tresAses', '😜', '3 chicas', 'Sacar la lengua por un lado'],
+    ['duples', '🤨', 'Duples', 'Levantar las cejas'],
+    ['treintaUna', '😉', '31', 'Guiñar un ojo'],
+    ['ciego', '😌', 'Nada', 'Cerrar los dos ojos'],
+    ['solomillo', '😘', 'Solomillo', 'Lanzar un beso (31 con tres reyes y una chica)'],
   ];
   const DE_CARA = new Set(GESTOS.map((g) => g[0]));
 
@@ -467,7 +461,7 @@
 
   function chuleta() {
     ventana(`<h2>Las señas</h2>
-      <table>${GESTOS.slice(0, 8).map((g) => `<tr><td>${g[1]}</td><td>${g[3]}</td></tr>`).join('')}</table>
+      <table>${GESTOS.map((g) => `<tr><td>${g[1]}</td><td><b>${g[2]}</b></td><td>${g[3]}</td></tr>`).join('')}</table>
       <p>Las señas las ve <b>cualquiera que te esté mirando</b>, también los rivales. Hazlas cuando miren a otro lado.
       Toca un botón para un gesto corto o déjalo pulsado para mantenerlo.</p>
       <h2>En la mesa</h2>

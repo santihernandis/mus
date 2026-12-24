@@ -8,6 +8,8 @@
     const cuantos = (r) => rangos.filter((x) => x === r).length;
     const p = J.pares(mano, reyes);
     const lista = [];
+    // Solomillo (31 con tres reyes y una chica) tiene su propia seña y lo dice todo.
+    if (cuantos(12) === 3 && cuantos(1) === 1) return ['solomillo'];
     if (p.tipo === 3) lista.push('duples');
     else if (cuantos(12) >= 3) lista.push('tresReyes');
     else if (cuantos(12) === 2) lista.push('dosReyes');
@@ -17,7 +19,6 @@
     }
     const s = J.suma(mano, reyes);
     if (s === 31) lista.push('treintaUna');
-    else if (s === 30) lista.push('treinta');
     if (!lista.length && !p.tipo && s < 30 && !cuantos(12)) lista.push('ciego');
     return lista;
   }
@@ -25,7 +26,8 @@
   // Fuerza de 0 a 1 en un lance, con la pista que haya dado la pareja.
   function fuerza(mano, lance, reyes, pistas) {
     const rangos = mano.map((c) => J.rango(c, reyes)).sort((a, b) => b - a);
-    const tiene = (x) => pistas.includes(x);
+    const incluye = { tresReyes: 'solomillo', treintaUna: 'solomillo' };
+    const tiene = (x) => pistas.includes(x) || pistas.includes(incluye[x]);
     const soloPistas = !mano.length;
     let f = 0;
     if (lance === 'grande') {
@@ -48,7 +50,6 @@
     } else {
       const s = J.suma(mano, reyes);
       f = s >= 30 ? 0.9 : s >= 28 ? 0.6 : s >= 26 ? 0.4 : 0.15;
-      if (tiene('treinta')) f += 0.4;
     }
     return soloPistas ? f : Math.min(1, f);
   }

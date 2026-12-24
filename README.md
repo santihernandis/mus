@@ -30,14 +30,14 @@ descartarte y usa los botones de abajo para hacer señas. Las ve cualquiera que 
 
 | Seña | Significa |
 |---|---|
-| Morderse el labio | Dos reyes |
-| Torcer la boca | Tres reyes |
-| Sacar la lengua | Dos ases |
-| Lengua a un lado | Tres ases |
+| Morderse el labio de abajo por el centro | 2 reyes |
+| Morderse el labio por un lado | 3 reyes |
+| Sacar la lengua por el centro | 2 chicas |
+| Sacar la lengua por un lado | 3 chicas |
 | Levantar las cejas | Duples |
 | Guiñar un ojo | 31 |
-| Encoger los hombros | 30 al punto |
-| Cerrar los ojos | Nada |
+| Cerrar los dos ojos | Nada |
+| Lanzar un beso | Solomillo (31 con tres reyes y una chica) |
 
 Reglas: 8 o 4 reyes, juegos a 40 o 30 piedras, a 1, 2 o 3 juegos. Sin «mus corrido».
 

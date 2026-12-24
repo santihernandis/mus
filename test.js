@@ -87,6 +87,13 @@ test('a igualdad gana la mano', () => {
   assert.strictEqual(J.mejor(E, 'grande', [0, 1, 2, 3]), 1);
 });
 
+test('cada mano tiene su seña, y el solomillo va solo', () => {
+  assert.deepStrictEqual(BOTS.senas(mano(12, 3, 12, 1), 8), ['solomillo']);
+  assert.deepStrictEqual(BOTS.senas(mano(12, 12, 4, 5), 8), ['dosReyes']);
+  assert.deepStrictEqual(BOTS.senas(mano(1, 2, 1, 6), 8), ['tresAses']);
+  assert.deepStrictEqual(BOTS.senas(mano(4, 5, 6, 7), 8), ['ciego']);
+});
+
 test('la vista no enseña cartas ajenas', () => {
   const E = J.nueva({}, azarCon(3));
   const v = J.vista(E, 2);

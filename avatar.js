@@ -10,24 +10,18 @@
     { piel: '#c98e66', pelo: '#d8d4cc', camisa: '#7a5a9c', calvo: true },
   ];
 
-  // Qué hace la cara con cada gesto. Los que no aparecen quedan a cero.
+  // Qué hace la cara con cada seña. Lo que no aparece queda a cero.
   const GESTOS = {
     dosReyes: { morder: 1 },
-    tresReyes: { torcer: 1 },
+    tresReyes: { morder: 1, lado: 1 },
     dosAses: { lengua: 1 },
     tresAses: { lengua: 1, lado: 1 },
     duples: { cejas: 1 },
-    treintaUna: { guinoD: 1, sonrisa: 0.4 },
-    treinta: { hombros: 1, fruncir: 0.35 },
+    treintaUna: { guinoD: 1 },
     ciego: { guinoD: 1, guinoI: 1 },
-    guinoI: { guinoI: 1, sonrisa: 0.4 },
-    sonrisa: { sonrisa: 1 },
-    enfado: { sonrisa: -1, ceno: 1 },
-    mofletes: { inflar: 1, fruncir: 0.7 },
-    si: { asentir: 1 },
-    no: { negar: 1 },
+    solomillo: { beso: 1 },
   };
-  const CERO = { guinoI: 0, guinoD: 0, cejas: 0, ceno: 0, morder: 0, torcer: 0, lengua: 0, lado: 0, sonrisa: 0, fruncir: 0, inflar: 0, hombros: 0, asentir: 0, negar: 0 };
+  const CERO = { guinoI: 0, guinoD: 0, cejas: 0, morder: 0, lengua: 0, lado: 0, beso: 0 };
 
   const materiales = {};
   const mat = (color, extra) => {
@@ -162,32 +156,42 @@
     const dientes = pieza(cabeza, new T.Group(), undefined);
     for (const s of [-1, 1]) pieza(dientes, new T.BoxGeometry(0.031, 0.03, 0.012), blanco, s * 0.0174, 0, 0);
     const lengua = pieza(cabeza, capsula(0.024, 0.04), mat('#e8677a', { roughness: 0.45 }));
-    const mofletes = [-1, 1].map((s) => pieza(cabeza, bola(0.062), piel, s * 0.11, -0.06, 0.115));
+    // El corazón que sale volando al lanzar un beso.
+    const forma = new T.Shape();
+    forma.moveTo(0, -0.03);
+    forma.bezierCurveTo(-0.05, 0.005, -0.028, 0.045, 0, 0.018);
+    forma.bezierCurveTo(0.028, 0.045, 0.05, 0.005, 0, -0.03);
+    const corazon = pieza(cabeza, new T.ShapeGeometry(forma), new T.MeshBasicMaterial({ color: '#e8233f', side: T.DoubleSide }));
 
     function boca(v) {
       const Y = -0.09;
-      const ancho = 0.062 * (1 - 0.62 * v.fruncir);
+      const ancho = 0.062 * (1 - 0.62 * v.beso);
       const abre = 0.008 * v.lengua + 0.006 * v.morder;
+      const mordisco = v.morder * v.lado; // 1 si se muerde por un lado
       const punto = (u, sup) => {
-        const x = u * ancho + v.torcer * 0.038;
-        let y = Y + v.sonrisa * 0.034 * (u * u - 0.35) + v.torcer * (u * 0.034 + 0.008);
+        const x = u * ancho;
+        let y = Y;
         const arco = 1 - u * u;
-        if (sup) y += 0.008 * arco * (1 + v.fruncir) + abre * arco + v.morder * 0.01 * arco;
-        else y -= 0.009 * arco * (1 + v.fruncir) + abre * arco - v.morder * 0.016 * arco;
-        const z = cara(x, y) + 0.008 + v.fruncir * 0.02 - (sup ? 0 : v.morder * 0.01);
+        // El mordisco mete el labio de abajo: por el centro, o solo por un lado.
+        const diente = v.morder * ((1 - v.lado) * arco + v.lado * Math.exp(-(((u - 0.55) / 0.35) ** 2)));
+        if (sup) y += 0.008 * arco * (1 + v.beso) + abre * arco + 0.01 * diente;
+        else y -= 0.009 * arco * (1 + v.beso) + abre * arco - 0.018 * diente;
+        y += mordisco * u * 0.01;
+        const z = cara(x, y) + 0.008 + v.beso * 0.026 - (sup ? 0 : diente * 0.01);
         return new T.Vector3(x, y, z);
       };
       for (const [m, sup] of [[arriba, true], [abajo, false]]) {
         const curva = new T.CatmullRomCurve3([-1, -0.66, -0.33, 0, 0.33, 0.66, 1].map((u) => punto(u, sup)));
         m.geometry.dispose();
-        m.geometry = new T.TubeGeometry(curva, 24, 0.0105 + v.fruncir * 0.008, 8);
+        m.geometry = new T.TubeGeometry(curva, 24, 0.0105 + v.beso * 0.009, 8);
       }
-      const cx = v.torcer * 0.038, cy = Y + v.sonrisa * -0.012 + v.torcer * 0.008;
-      hueco.position.set(cx, cy, cara(cx, cy) - 0.002);
-      hueco.scale.set(ancho * 0.85, Math.max(0.001, abre + v.fruncir * 0.008), 0.008);
+      hueco.position.set(0, Y, cara(0, Y) - 0.002 + v.beso * 0.02);
+      hueco.scale.set(ancho * 0.85, Math.max(0.001, abre + v.beso * 0.008), 0.008);
       dientes.visible = v.morder > 0.05;
       dientes.scale.setScalar(Math.max(0.01, v.morder));
-      dientes.position.set(cx, Y + 0.004, cara(0, Y) + 0.016);
+      const dx = v.lado * 0.035;
+      dientes.position.set(dx, Y + 0.004 + mordisco * 0.006, cara(dx, Y) + 0.017);
+      dientes.rotation.y = v.lado * 0.2;
       lengua.visible = v.lengua > 0.05;
       const lx = v.lado * 0.052;
       lengua.scale.set(Math.max(0.01, v.lengua), Math.max(0.01, v.lengua), 0.45);
@@ -206,11 +210,9 @@
       for (const p in ahora) ahora[p] += (meta[p] - ahora[p]) * k;
       mirada.x += (metaMirada.x - mirada.x) * k * 0.5;
       mirada.y += (metaMirada.y - mirada.y) * k * 0.5;
-      cabeza.rotation.y = mirada.y + ahora.negar * Math.sin(t * 11) * 0.35;
-      cabeza.rotation.x = mirada.x + ahora.asentir * Math.sin(t * 11) * 0.22 + ahora.hombros * 0.06;
-      cabeza.rotation.z = ahora.torcer * -0.08 + ahora.hombros * 0.14;
-      cabeza.position.y = 1.29 - ahora.hombros * 0.025 + Math.sin(t * 1.6 + n * 2) * 0.003;
-      hombros.position.y = ahora.hombros * 0.14;
+      cabeza.rotation.y = mirada.y;
+      cabeza.rotation.x = mirada.x;
+      cabeza.position.y = 1.29 + Math.sin(t * 1.6 + n * 2) * 0.003;
 
       const parpadeo = (t + n * 1.37) % 4.3 < 0.11 ? 1 : 0;
       [ahora.guinoI, ahora.guinoD].forEach((c, i) => {
@@ -223,15 +225,14 @@
       for (const c of cejas) {
         const guino = c.s < 0 ? ahora.guinoD : ahora.guinoI;
         c.m.position.y = c.y + ahora.cejas * 0.048 - guino * 0.012;
-        c.m.rotation.z = Math.PI / 2 - c.s * (ahora.cejas * 0.18 - ahora.ceno * 0.4);
+        c.m.rotation.z = Math.PI / 2 - c.s * ahora.cejas * 0.18;
       }
       arrugas.visible = ahora.cejas > 0.5;
-      nariz.position.x = ahora.torcer * 0.012;
-      mofletes.forEach((m) => {
-        m.visible = ahora.inflar > 0.05;
-        m.scale.setScalar(Math.max(0.01, ahora.inflar) * 1.15);
-      });
-      const nueva = [ahora.morder, ahora.torcer, ahora.lengua, ahora.lado, ahora.sonrisa, ahora.fruncir].map((x) => x.toFixed(2)).join();
+      const vuela = (t * 0.9) % 1;
+      corazon.visible = ahora.beso > 0.6;
+      corazon.position.set(0.04 + vuela * 0.11, -0.085 + vuela * 0.07, 0.23 + vuela * 0.12);
+      corazon.scale.setScalar(0.9 + vuela * 0.8);
+      const nueva = [ahora.morder, ahora.lengua, ahora.lado, ahora.beso].map((x) => x.toFixed(2)).join();
       if (nueva !== firma) { firma = nueva; boca(ahora); }
     }
     animar(1, 0);
