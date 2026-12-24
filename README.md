@@ -17,6 +17,9 @@ código, ocupa el sitio de un bot.
 Nunca caben los dos rivales en pantalla: en una ancha (ordenador o móvil tumbado) se ven tu pareja y uno de
 ellos; con el móvil en vertical, una sola cara. Por ahí se cuelan las señas. Los bots juegan igual: esperan a que no les miren y solo ven las señas que tienen delante.
 
+**Pantalla completa:** botón **⛶** (Firefox, Chrome y la mayoría). En iPhone no existe: usa
+**Compartir → Añadir a pantalla de inicio** y abre el juego desde el icono.
+
 En la mesa: arrastra para girar la cabeza, toca a alguien para mirarle de cerca, toca tus cartas para
 descartarte y usa los botones de abajo para hacer señas. Las ve cualquiera que te esté mirando.
 

@@ -53,6 +53,19 @@
   }
   const estadoRed = (si) => document.body.classList.toggle('sin-red', !si);
 
+  // Pantalla completa, para quitar la barra del navegador. En iPhone no existe.
+  const raizDoc = document.documentElement;
+  const pedirCompleta = raizDoc.requestFullscreen || raizDoc.webkitRequestFullscreen;
+  const completaPuesta = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const yaSinBarra = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches && !completaPuesta();
+  async function pantallaCompleta() {
+    if (!pedirCompleta) return avisar('Este navegador no deja. En iPhone: Compartir → «Añadir a pantalla de inicio» y abre el juego desde el icono.');
+    try {
+      if (completaPuesta()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else await pedirCompleta.call(raizDoc, { navigationUI: 'hide' });
+    } catch { avisar('El navegador no ha dejado poner pantalla completa'); }
+  }
+
   // ====================== Anfitrión ======================
   const vistos = {};
   let pistas = [new Set(), new Set(), new Set(), new Set()];
@@ -339,7 +352,9 @@
       <input id="codigo" maxlength="5" placeholder="Código de la mesa" value="${esc(codigo)}" autocapitalize="characters" autocomplete="off">
       <button id="unirse" ${codigo ? '' : 'class="suave"'}>Sentarme en esa mesa</button>
       <button id="chuleta" class="suave">Las señas y cómo se juega</button>
+      ${yaSinBarra() ? '' : '<button id="completa" class="suave">⛶ Pantalla completa</button>'}
     </div>`;
+    $('#completa')?.addEventListener('click', pantallaCompleta);
     const nombre = () => { const n = $('#nombre').value.trim(); guardado.poner('nombre', n); return n; };
     $('#crear').onclick = () => { history.replaceState(null, '', location.pathname + location.search); abrirSala(null, nombre()); };
     $('#solo').onclick = async () => {
@@ -457,6 +472,7 @@
         <div class="tanteo nosotros"></div>
         <div class="lances"></div>
         <div class="tanteo ellos"></div>
+        ${yaSinBarra() ? '' : '<button class="suave" id="completa" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>'}
         <button class="suave" id="menu" aria-label="Menú">☰</button>
       </header>
       <div class="escena">
@@ -515,6 +531,7 @@
       b.oncontextmenu = (e) => e.preventDefault();
     }
     $('#menu').onclick = menu;
+    $('#completa')?.addEventListener('click', pantallaCompleta);
     ultimoDicho = Math.max(0, ...info.vista.dichos.map((d) => d.n));
     navigator.wakeLock?.request('screen').catch(() => {});
   }
