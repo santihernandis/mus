@@ -121,10 +121,9 @@
     vistos[m.id] = Date.now();
     if (m.t === 'hola') {
       if (i < 0) {
-        const libre = huecoLibre();
-        // Con la partida empezada solo se puede ocupar el sitio de un jugador automático.
-        const bot = sala.estado ? sala.asientos.findIndex((a) => a.bot) : -1;
-        const sitio = sala.estado ? bot : libre ?? -1;
+        // Primero un hueco; si no queda (o ya se está jugando), el sitio de un bot.
+        const libre = sala.estado ? undefined : huecoLibre();
+        const sitio = libre ?? sala.asientos.findIndex((a) => a?.bot);
         if (sitio < 0) return con.a(m.id, { t: 'no', motivo: 'La mesa está completa' });
         sala.asientos[sitio] = null;
         sala.asientos[sitio] = { id: m.id, nombre: nombreUnico(m.nombre) };
@@ -151,10 +150,17 @@
   }
 
   function cambiarSitio(de, a) {
-    if (![0, 1, 2, 3].includes(a) || sala.asientos[a]) return;
-    sala.asientos[a] = sala.asientos[de];
-    sala.asientos[de] = null;
+    // Se puede ir a un hueco o cambiar el sitio con un bot, para elegir pareja.
+    if (![0, 1, 2, 3].includes(a) || (sala.asientos[a] && !sala.asientos[a].bot)) return;
+    [sala.asientos[a], sala.asientos[de]] = [sala.asientos[de], sala.asientos[a]];
     difundir();
+  }
+
+  function ponerBot(i) {
+    if (sala.asientos[i]) return;
+    const usados = sala.asientos.filter(Boolean).map((a) => a.nombre);
+    const nombre = NOMBRES_BOT.find((n) => !usados.includes(n)) || `Bot ${i + 1}`;
+    sala.asientos[i] = { bot: true, nombre };
   }
 
   function aplicar(s, k, accion, id) {
@@ -281,7 +287,7 @@
   }
 
   function empezar() {
-    for (let i = 0; i < 4; i++) sala.asientos[i] ||= { bot: true, nombre: NOMBRES_BOT[i] };
+    for (let i = 0; i < 4; i++) ponerBot(i);
     // Los sitios que quedan para bots ven solo una cara.
     sala.asientos.forEach((a, i) => { if (a.bot) abarca[i] = 0.42; });
     sala.estado = JUEGO.nueva(sala.opciones);
@@ -347,7 +353,7 @@
       <h1>Mus con señas</h1>
       <p>En primera persona: tus cartas en la mano y los otros tres sentados a tu mesa. Sin registro.</p>
       <input id="nombre" maxlength="12" placeholder="Tu nombre (opcional)" value="${esc(guardado.leer('nombre') || '')}">
-      <button id="crear" ${codigo ? 'class="suave"' : ''}>Crear mesa</button>
+      <button id="crear" ${codigo ? 'class="suave"' : ''}>👥 Jugar con amigos</button>
       <button id="solo" class="suave">🤖 Jugar contra bots</button>
       <input id="codigo" maxlength="5" placeholder="Código de la mesa" value="${esc(codigo)}" autocapitalize="characters" autocomplete="off">
       <button id="unirse" ${codigo ? '' : 'class="suave"'}>Sentarme en esa mesa</button>
@@ -384,7 +390,12 @@
     qr.make();
     const sitio = (i) => {
       const a = asientos[i];
-      return `<button data-s="${i}" class="${a ? (i === yo ? 'yo' : 'ocupado') : 'suave'}">${a ? esc(a.nombre) + (a.aqui ? '' : ' 💤') : 'Sentarme aquí'}</button>`;
+      const clase = !a || a.bot ? 'suave' : i === yo ? 'yo' : 'ocupado';
+      const texto = !a ? 'Sentarme aquí' : (a.bot ? '🤖 ' : '') + esc(a.nombre) + (a.aqui ? '' : ' 💤');
+      const extra = !sala.anfitrion ? ''
+        : !a ? `<button class="extra suave" data-mas="${i}" aria-label="Añadir un bot" title="Añadir un bot">+🤖</button>`
+          : a.bot ? `<button class="extra suave" data-menos="${i}" aria-label="Quitar el bot" title="Quitar el bot">✕</button>` : '';
+      return `<div class="sitio"><button data-s="${i}" class="${clase}">${texto}</button>${extra}</div>`;
     };
     const libres = asientos.filter((a) => !a).length;
     const opcion = (id, titulo, valores) => `<label>${titulo}<select id="${id}" ${sala.anfitrion ? '' : 'disabled'}>
@@ -403,7 +414,8 @@
         ${opcion('juegos', 'Gana quien haga', [[1, '1 juego'], [2, '2 juegos'], [3, '3 juegos']])}
       </div>
       ${sala.anfitrion
-        ? `<button id="empezar">${libres ? `Empezar con ${libres} ${libres === 1 ? 'bot' : 'bots'}` : 'Empezar'}</button>`
+        ? `${libres ? '<button id="rellenar" class="suave">🤖 Rellenar los huecos con bots</button>' : ''}
+           <button id="empezar" ${libres ? 'disabled' : ''}>${libres ? `${libres === 1 ? 'Falta 1' : `Faltan ${libres}`} para empezar` : 'Empezar'}</button>`
         : '<p>Esperando a que empiece quien ha creado la mesa…</p>'}
       <div class="fila"><button id="chuleta" class="suave">Las señas</button><button id="salir" class="suave">Salir</button></div>
     </div>`;
@@ -414,6 +426,13 @@
         else con.enviar({ t: 'sitio', s });
       };
     }
+    for (const b of $app.querySelectorAll('[data-mas]')) {
+      b.onclick = () => { ponerBot(Number(b.dataset.mas)); difundir(); };
+    }
+    for (const b of $app.querySelectorAll('[data-menos]')) {
+      b.onclick = () => { sala.asientos[Number(b.dataset.menos)] = null; difundir(); };
+    }
+    $('#rellenar')?.addEventListener('click', () => { for (let i = 0; i < 4; i++) ponerBot(i); difundir(); });
     for (const sel of $app.querySelectorAll('select')) {
       sel.onchange = () => {
         sala.opciones[sel.id] = Number(sel.value);

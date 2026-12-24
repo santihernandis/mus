@@ -7,9 +7,10 @@ se entra con un código de cinco letras.
 **Jugar:** https://santihernandis.github.io/mus/
 
 ## Cómo se juega
-1. Una persona pulsa **Crear mesa**.
+1. Una persona pulsa **Jugar con amigos**.
 2. Las demás abren el enlace, escanean el QR o escriben el código.
-3. Cada cual elige sitio (pareja A o B) y el anfitrión pulsa **Empezar**. Los sitios libres los ocupan bots.
+3. Cada cual elige sitio (pareja A o B). Si sois menos de cuatro, el anfitrión puede llenar los huecos con
+   bots (todos a la vez o uno a uno) y después pulsa **Empezar**.
 
 **Para jugar a solas:** pulsa **Jugar contra bots** (tu pareja también es un bot). Si alguien entra con el
 código, ocupa el sitio de un bot.

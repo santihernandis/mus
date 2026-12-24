@@ -22,6 +22,9 @@ h1 { font-size: 38px; font-family: Georgia, serif; }
 .sitios { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; }
 .sitios h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; opacity: .75; text-align: center; }
 .sitios button { display: block; width: 100%; margin-top: 8px; min-height: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sitios .sitio { display: flex; gap: 4px; }
+.sitios .sitio > button:first-child { flex: 1; min-width: 0; }
+.sitios button.extra { width: auto; flex: none; padding: 0 10px; }
 .sitios button.ocupado { background: var(--papel); }
 .sitios button.yo { background: var(--verde); color: #fff; }
 .opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 12px; }
